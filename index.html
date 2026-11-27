@@ -394,6 +394,33 @@ const CONVERSIONE_OPTIONS = ['VENDUTO','NOLEGGIATO','-'];
 
 const QUALITA_OPTIONS = ['QUALIFICATO','CONVERTITO','NON QUALIFICATO','PERSO'];
 
+// Origine del contatto: value = nome esatto dell'opzione in Airtable (campo ORIGINE)
+const ORIGINE_OPTIONS = [
+  { value:'fb',                   label:'Facebook' },
+  { value:'ig',                   label:'Instagram' },
+  { value:'meta ads',             label:'Meta Ads (pubblicità)' },
+  { value:'Website',              label:'Sito web' },
+  { value:'Passaparola',          label:'Passaparola' },
+  { value:'Personale',            label:'Contatto personale' },
+  { value:'Eventi Privati',       label:'Eventi privati' },
+  { value:'Eventi Farmacie',      label:'Eventi in farmacia' },
+  { value:'AGENTE IA',            label:'Agente IA' },
+  { value:'HARBUR - Dolore',      label:'HARBUR - Dolore' },
+  { value:'HARBUR - Sport',       label:'HARBUR - Sport' },
+  { value:'HARBUR - Neurologico', label:'HARBUR - Neurologico' },
+];
+
+// <option> per la select Origine; un valore attuale fuori elenco resta selezionabile
+function origineOptionsHtml(attuale) {
+  const cur = String((attuale && attuale.name) || attuale || '').trim();
+  const match = ORIGINE_OPTIONS.find(o => o.value.toLowerCase() === cur.toLowerCase());
+  let html = '<option value="">— da indicare —</option>';
+  if (cur && !match) html += `<option value="${esc(cur)}" selected>${esc(cur)}</option>`;
+  html += ORIGINE_OPTIONS.map(o =>
+    `<option value="${esc(o.value)}" ${match && match.value === o.value ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
+  return html;
+}
+
 
 const $ = id => document.getElementById(id);
 const fmt  = n => '€\u00a0' + Math.round(n).toLocaleString('it-IT');
@@ -1633,7 +1660,7 @@ async function loadData(utente) {
         '&fields[]=recapito+telefonico&fields[]=Notes' +
         '&fields[]=Codice+Equipoint&fields[]=DATA+DI+CREAZIONE+DATO&fields[]=Datavisita' +
         '&fields[]=data+ultima+telefonata&fields[]=CONVERSIONE+IN+VENDITA&fields[]=Data+noleggio' +
-        '&fields[]=E-Mail&fields[]=Regione&fields[]=Provincia&fields[]=Ultima+modifica&fields[]=Tentativi+Rodolfo&maxRecords=10000'),
+        '&fields[]=E-Mail&fields[]=Regione&fields[]=Provincia&fields[]=Ultima+modifica&fields[]=Tentativi+Rodolfo&fields[]=ORIGINE&maxRecords=10000'),
       proxyGet('tblTAA7KFUVtcPnZt',
         'fields[]=MESE&fields[]=Valore+Raggiunto&fields[]=Valore+Obiettivo' +
         '&fields[]=Name+(from+Commerciale)&fields[]=Tipo+Obiettivo&maxRecords=500'),
@@ -3157,6 +3184,10 @@ function openEditContact(recId) {
           <label>Tipologia cliente</label>
           <input id="ec-tipo" type="text" value="${esc(f['Tipologia cliente']||'')}">
         </div>
+        <div class="form-group">
+          <label>Origine</label>
+          <select id="ec-origine">${origineOptionsHtml(f['ORIGINE'])}</select>
+        </div>
         <div class="form-group form-full">
           <label>Note</label>
           <textarea id="ec-note" rows="4">${esc(f['Notes']||'')}</textarea>
@@ -3188,6 +3219,7 @@ async function saveEditContact(recId) {
   const tel   = document.getElementById('ec-tel')?.value.trim();
   const stato = document.getElementById('ec-stato')?.value;
   const tipo  = document.getElementById('ec-tipo')?.value.trim();
+  const origine = document.getElementById('ec-origine')?.value || '';
   const note  = document.getElementById('ec-note')?.value.trim();
   const btn   = document.getElementById('ec-btn');
   const errEl = document.getElementById('ec-error');
@@ -3220,6 +3252,8 @@ async function saveEditContact(recId) {
   if (norm(provincia) !== norm(orig['Provincia']))       fields['Provincia'] = provincia;
   if (norm(stato) !== norm(orig['Status']))              fields['Status'] = stato ? stato : null;
   if (norm(tipo)  !== norm(orig['Tipologia cliente']))   fields['Tipologia cliente'] = tipo ? tipo : null;
+  const origPrima = (orig['ORIGINE'] && orig['ORIGINE'].name) || orig['ORIGINE'];
+  if (norm(origine) !== norm(origPrima))                 fields['ORIGINE'] = origine ? origine : null;
 
   // Consulenza fatta (checkbox) + questionario WhatsApp
   const consCheck = document.getElementById('ec-consulenza');
@@ -3353,6 +3387,10 @@ function openNewContactModal() {
           <input id="nc-tipo" type="text" placeholder="Es. Paziente, Medico…">
         </div>
         <div class="form-group">
+          <label>Origine</label>
+          <select id="nc-origine">${origineOptionsHtml('')}</select>
+        </div>
+        <div class="form-group">
           <label>Regione</label>
           <input id="nc-regione" type="text" placeholder="Es. Lombardia">
         </div>
@@ -3382,6 +3420,7 @@ async function saveNewContact() {
   const email  = document.getElementById('nc-email')?.value.trim();
   const stato  = document.getElementById('nc-stato')?.value;
   const tipo   = document.getElementById('nc-tipo')?.value.trim();
+  const origine = document.getElementById('nc-origine')?.value || '';
   const reg    = document.getElementById('nc-regione')?.value.trim();
   const app    = document.getElementById('nc-app')?.value;
   const note   = document.getElementById('nc-note')?.value.trim();
@@ -3404,6 +3443,7 @@ async function saveNewContact() {
   if (email) fields['E-Mail'] = email;
   if (stato) fields['Status'] = stato;
   if (tipo)  fields['Tipologia cliente'] = tipo;
+  if (origine) fields['ORIGINE'] = origine;
   if (reg)   fields['Regione'] = reg;
   if (app)   fields['Preso appuntamento'] = app;
   if (note)  fields['Notes'] = note;
