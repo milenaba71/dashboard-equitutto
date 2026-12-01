@@ -72,16 +72,28 @@
 
 <div class="main">
 
-  <!-- STEP 1: FOTO + OCR -->
+  <!-- STEP 1: INSERIMENTO -->
   <div class="card">
-    <h2><span class="step-n">1</span> Foto dei seriali</h2>
+    <h2><span class="step-n">1</span> Inserisci i seriali</h2>
+
+    <div style="font-size:12px;font-weight:800;color:var(--accent);margin-bottom:8px">A · Intervallo numerico <span style="font-weight:700;color:var(--green)">— consigliato, preciso</span></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:140px"><label class="lbl">Primo seriale</label><input type="text" id="r-primo" placeholder="es. 20230007161" inputmode="numeric"></div>
+      <div style="flex:1;min-width:140px"><label class="lbl">Ultimo seriale</label><input type="text" id="r-ultimo" placeholder="es. 20230007229" inputmode="numeric"></div>
+    </div>
+    <button class="btn" style="margin-top:12px" onclick="generaIntervallo()">↕️ Genera l'elenco</button>
+    <div class="hint">Ideale per i fogli stampati in sequenza: scrivi il primo e l'ultimo numero e li crea tutti, senza errori.</div>
+
+    <div style="border-top:1px solid var(--border);margin:18px 0 12px"></div>
+
+    <div style="font-size:12px;font-weight:800;color:var(--accent);margin-bottom:8px">B · Da foto <span style="font-weight:600;color:var(--muted)">— lettura automatica (aiuto)</span></div>
     <label class="drop" id="drop" for="file">📷 Tocca per scattare o scegliere una foto con i seriali</label>
     <input type="file" id="file" accept="image/*" capture="environment" style="display:none">
     <img id="preview" alt="anteprima">
     <div class="bar" id="bar"><div id="bar-fill"></div></div>
     <div class="ocr-status" id="ocr-status"></div>
-    <button class="btn" id="btn-ocr" style="margin-top:12px" disabled>🔍 Leggi i seriali dalla foto</button>
-    <div class="hint">La lettura avviene sul telefono/computer. Controlla sempre i seriali letti: se la foto è poco nitida alcuni vanno corretti a mano.</div>
+    <button class="btn ghost" id="btn-ocr" style="margin-top:12px" disabled>🔍 Leggi i seriali dalla foto</button>
+    <div class="hint">Su fogli fitti la lettura automatica può saltare o sbagliare numeri: usala come aiuto e controlla sempre. Per le sequenze usa l'intervallo qui sopra.</div>
   </div>
 
   <!-- STEP 2: SERIALI -->
@@ -168,6 +180,22 @@ async function caricaTipologie(){
 }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
+/* ---------- intervallo numerico (consigliato) ---------- */
+function generaIntervallo(){
+  const a = document.getElementById('r-primo').value.trim();
+  const b = document.getElementById('r-ultimo').value.trim();
+  if(!/^\d+$/.test(a) || !/^\d+$/.test(b)){ toast('Scrivi solo numeri nel primo e ultimo seriale.', true); return; }
+  let start = BigInt(a), end = BigInt(b);
+  if(end < start){ const t=start; start=end; end=t; }
+  const n = Number(end - start) + 1;
+  if(n > 1000){ toast('Intervallo troppo grande ('+n+'): massimo 1000 per volta.', true); return; }
+  const width = Math.max(a.length, b.length);
+  let added = 0;
+  for(let v=start; v<=end; v++){ addRow(String(v).padStart(width,'0')); added++; }
+  toast(added + ' seriali generati — controllali e salva.');
+  document.getElementById('rows').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
 /* ---------- foto ---------- */
 const fileInput = document.getElementById('file');
 fileInput.addEventListener('change', e=>{
@@ -193,12 +221,16 @@ document.getElementById('btn-ocr').addEventListener('click', async ()=>{
   btn.disabled = true; bar.style.display='block'; fill.style.width='0%';
   status.textContent = 'Preparazione lettura…';
   try{
-    const { data } = await Tesseract.recognize(imgDataUrl, 'eng', {
+    if(typeof Tesseract === 'undefined'){ throw new Error('Motore di lettura non caricato (connessione?). Usa l\'intervallo numerico qui sopra.'); }
+    const worker = await Tesseract.createWorker('eng', 1, {
       logger: m=>{
         if(m.status==='recognizing text'){ fill.style.width = Math.round(m.progress*100)+'%'; status.textContent='Lettura in corso… '+Math.round(m.progress*100)+'%'; }
-        else { status.textContent = m.status; }
+        else { status.textContent = m.status + '…'; }
       }
     });
+    await worker.setParameters({ tessedit_char_whitelist: '0123456789' });  // i seriali sono numerici
+    const { data } = await worker.recognize(imgDataUrl);
+    await worker.terminate();
     const serials = estraiSeriali(data.text || '');
     if(!serials.length){ toast('Nessun seriale riconosciuto: prova una foto più nitida o aggiungi a mano.', true); }
     else { toast(serials.length + ' seriali letti — controllali.'); }
@@ -214,15 +246,8 @@ document.getElementById('btn-ocr').addEventListener('click', async ()=>{
 // estrae token alfanumerici plausibili come seriali
 function estraiSeriali(text){
   const out = [], seen = {};
-  text.split(/\n/).forEach(line=>{
-    line.split(/\s+/).forEach(tok=>{
-      const clean = tok.replace(/[^A-Za-z0-9\-\/]/g,'');
-      const alnum = clean.replace(/[^A-Za-z0-9]/g,'');
-      if(alnum.length >= 4 && /[0-9]/.test(alnum)){   // almeno 4 caratteri e almeno una cifra
-        const key = clean.toUpperCase();
-        if(!seen[key]){ seen[key]=1; out.push(clean); }
-      }
-    });
+  (String(text).match(/\d{7,}/g) || []).forEach(s=>{   // sequenze di almeno 7 cifre
+    if(!seen[s]){ seen[s]=1; out.push(s); }
   });
   return out;
 }
