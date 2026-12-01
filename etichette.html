@@ -278,6 +278,8 @@ function genera(){
 
     // icone SVG (ISO 15223): fabbricante (fabbrica) e data fabbricazione (calendario)
     const icoCal = '<svg viewBox="0 0 32 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linejoin="round"><path d="M3 22 V10 L9 13.5 L9 10 L15 13.5 L15 10 L21 13.5 L21 4 L26 4 L26 22 Z"/></svg>';
+    // ISO 15223-1 5.1.1 - Fabbricante/Produttore: fabbrica NERA PIENA (camino + tetto a dente di sega)
+    const icoFab = '<svg viewBox="0 0 32 24" fill="#000" stroke="none"><rect x="3" y="12" width="26" height="10"/><rect x="5" y="6" width="3" height="7"/><polygon points="10,12 15,12 12.5,7.5"/><polygon points="16,12 21,12 18.5,7.5"/><polygon points="22,12 27,12 24.5,7.5"/></svg>';
     // ISO 15223-1 5.1.4 - Utilizzare entro / data di scadenza: clessidra
     const icoClessidra = '<svg viewBox="0 0 20 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><line x1="4" y1="3" x2="16" y2="3"/><line x1="4" y1="21" x2="16" y2="21"/><path d="M5 3 L15 3 L10 12 Z"/><path d="M5 21 L15 21 L10 12 Z"/></svg>';
     // Distributore: magazzino/edificio con porta
@@ -297,8 +299,8 @@ function genera(){
       ${ref     ? `<div class="et-riga"><span class="sym-box">REF</span><span class="et-val">${esc(ref)}</span></div>` : ''}
       ${lotto   ? `<div class="et-riga"><span class="sym-box">LOT</span><span class="et-val">${esc(lotto)}</span></div>` : ''}
       ${seriali ? `<div class="et-riga"><span class="sym-box">SN</span><span class="et-val">${esc(seriali)}</span></div>` : ''}
-      ${fabbrIt ? `<div class="et-riga"><span class="sym-ico">${icoCal}</span><span class="et-val">${esc(fabbrIt)}</span></div>` : ''}
-      <div class="et-riga"><span class="sym-ico">${icoCal}</span><span class="et-val">${esc(fabbrNome)}</span></div>
+      ${fabbrIt ? `<div class="et-riga"><span class="sym-ico">${icoFab}</span><span class="et-val">${esc(fabbrIt)}</span></div>` : ''}
+      <div class="et-riga"><span class="sym-ico">${icoFab}</span><span class="et-val">${esc(fabbrNome)}</span></div>
       ${dist ? `<div class="et-riga"><span class="sym-ico">${icoDist}</span><span class="et-val">${esc(dist)}</span></div>` : ''}
       ${scadIt ? `<div class="et-riga"><span class="sym-ico">${icoClessidra}</span><span class="et-val">${esc(scadIt)}</span></div>` : ''}
       ${abbin   ? `<div class="et-riga"><span class="sym-box">SN</span><span class="et-val">${esc(abbin)}</span></div>` : ''}
