@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carico Dispositivi · Equistasi</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
+<style>
+  :root{
+    --bg:#f0f4f8; --surface:#fff; --surface2:#e8eef5; --border:#d0dae8;
+    --accent:#003d7a; --accent2:#0072bc; --green:#27ae60; --red:#e74c3c; --orange:#e67e22;
+    --muted:#6b7f96; --text:#1a2a3a; --r:12px; --r-sm:8px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{overflow-x:hidden;max-width:100%;}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;min-height:100vh;}
+  img{max-width:100%;}
+
+  .topbar{background:var(--accent);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50;box-shadow:0 2px 12px rgba(0,61,122,.25);flex-wrap:wrap;}
+  .topbar img{height:34px;background:#fff;padding:4px 6px;border-radius:8px;}
+  .topbar h1{font-size:16px;font-weight:800;}
+  .main{max-width:760px;margin:0 auto;padding:18px 14px 60px;}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,61,122,.06);}
+  .card h2{font-size:14px;font-weight:800;color:var(--accent);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .step-n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:800;flex-shrink:0;}
+
+  label.lbl{font-size:12px;font-weight:700;color:var(--accent);display:block;margin-bottom:6px;}
+  select,input[type=text]{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px 12px;font-size:14px;color:var(--text);outline:none;}
+  select:focus,input[type=text]:focus{border-color:var(--accent);}
+
+  .btn{background:var(--accent2);color:#fff;border:none;border-radius:var(--r-sm);padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:7px;}
+  .btn:hover{opacity:.92;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .btn.green{background:var(--green);}
+  .btn.ghost{background:var(--surface2);color:var(--accent);border:1px solid var(--border);}
+  .btn.sm{padding:7px 12px;font-size:12px;}
+
+  .drop{display:block;border:2px dashed var(--border);border-radius:var(--r);padding:22px;text-align:center;color:var(--muted);font-size:13px;cursor:pointer;background:var(--surface2);}
+  .drop:hover{border-color:var(--accent2);color:var(--accent);}
+  #preview{display:none;margin-top:12px;border-radius:var(--r-sm);max-height:240px;border:1px solid var(--border);}
+
+  .bar{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden;margin-top:12px;display:none;}
+  .bar > div{height:100%;width:0;background:var(--accent2);transition:width .2s;}
+  .ocr-status{font-size:12px;color:var(--muted);margin-top:8px;min-height:16px;}
+
+  .rows{display:flex;flex-direction:column;gap:7px;margin-top:6px;}
+  .row{display:flex;align-items:center;gap:9px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:7px 10px;}
+  .row input[type=checkbox]{width:19px;height:19px;accent-color:var(--accent);flex-shrink:0;cursor:pointer;}
+  .row input[type=text]{background:#fff;}
+  .row .del{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;flex-shrink:0;line-height:1;}
+  .row .del:hover{color:var(--red);}
+  .row.dup input[type=text]{border-color:var(--orange);}
+
+  .rowtools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 2px;}
+  .count{font-size:12px;color:var(--muted);margin-left:auto;}
+
+  .savebar{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--border);padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 -2px 12px rgba(0,61,122,.08);flex-wrap:wrap;}
+  .toast{position:fixed;bottom:76px;left:14px;right:14px;max-width:500px;margin:0 auto;background:var(--green);color:#fff;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600;z-index:200;opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none;text-align:center;}
+  .toast.show{opacity:1;transform:translateY(0);}
+  .toast.error{background:var(--red);}
+  .hint{font-size:12px;color:var(--muted);line-height:1.5;margin-top:8px;}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:14px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <img src="assets/equistasi-logo.png" alt="Equistasi" onerror="this.style.display='none'">
+  <h1>📦 Carico Dispositivi Disponibili</h1>
+</div>
+
+<div class="main">
+
+  <!-- STEP 1: FOTO + OCR -->
+  <div class="card">
+    <h2><span class="step-n">1</span> Foto dei seriali</h2>
+    <label class="drop" id="drop" for="file">📷 Tocca per scattare o scegliere una foto con i seriali</label>
+    <input type="file" id="file" accept="image/*" capture="environment" style="display:none">
+    <img id="preview" alt="anteprima">
+    <div class="bar" id="bar"><div id="bar-fill"></div></div>
+    <div class="ocr-status" id="ocr-status"></div>
+    <button class="btn" id="btn-ocr" style="margin-top:12px" disabled>🔍 Leggi i seriali dalla foto</button>
+    <div class="hint">La lettura avviene sul telefono/computer. Controlla sempre i seriali letti: se la foto è poco nitida alcuni vanno corretti a mano.</div>
+  </div>
+
+  <!-- STEP 2: SERIALI -->
+  <div class="card">
+    <h2><span class="step-n">2</span> Seriali rilevati</h2>
+    <div class="rowtools">
+      <button class="btn ghost sm" onclick="setAll(true)">✅ Seleziona tutti</button>
+      <button class="btn ghost sm" onclick="setAll(false)">⬜ Deseleziona</button>
+      <button class="btn ghost sm" onclick="addRow('')">➕ Aggiungi riga</button>
+      <span class="count" id="count">0 seriali</span>
+    </div>
+    <div class="rows" id="rows"><div class="empty" id="rows-empty">Nessun seriale ancora. Leggi una foto o aggiungi a mano.</div></div>
+  </div>
+
+  <!-- STEP 3: TIPOLOGIA -->
+  <div class="card">
+    <h2><span class="step-n">3</span> Tipologia</h2>
+    <label class="lbl">Scegli la tipologia da assegnare ai seriali selezionati</label>
+    <select id="tipologia"><option value="">— Caricamento tipologie… —</option></select>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;font-weight:700;color:var(--accent);cursor:pointer">
+      <input type="checkbox" id="disponibile" checked style="width:18px;height:18px;accent-color:var(--accent)">
+      Segna come «Disponibile»
+    </label>
+  </div>
+</div>
+
+<div class="savebar">
+  <button class="btn green" id="btn-save">💾 Salva i selezionati in Airtable</button>
+  <span class="count" id="save-count"></span>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PROXY       = 'https://equitutto-proxy.equistasi.workers.dev';
+const TABLE_DISP  = 'tblmeCftgU0TrG0ck'; // dispositivi disponibili
+const TABLE_TIPO  = 'tbl9Am32xXmH6gubq'; // sottogruppo (tipologia)
+// Nomi campi in "dispositivi disponibili"
+const F_SERIALE   = 'Seriale';        // barcode
+const F_TIPOLOGIA = 'tipologia';      // link -> sottogruppo
+const F_DISPONIB  = 'Disponibilità';  // checkbox
+
+let imgDataUrl = null;
+
+/* ---------- proxy ---------- */
+async function proxyGet(table, qs=''){
+  const res = await fetch(`${PROXY}?table=${encodeURIComponent(table)}&qs=${encodeURIComponent(qs)}`);
+  const d = await res.json();
+  return (d && d.records) ? d.records : [];
+}
+async function proxyPost(table, fields){
+  const res = await fetch(`${PROXY}?table=${encodeURIComponent(table)}`, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ fields })
+  });
+  const d = await res.json().catch(()=>({}));
+  if(!res.ok || (d && d.error)){
+    const m = d && d.error ? (typeof d.error==='object' ? (d.error.message||d.error.type||JSON.stringify(d.error)) : d.error) : ('HTTP '+res.status);
+    throw new Error(m);
+  }
+  return d;
+}
+
+/* ---------- toast ---------- */
+let toastT;
+function toast(msg, isErr){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show' + (isErr?' error':'');
+  clearTimeout(toastT); toastT = setTimeout(()=>{ t.className='toast'+(isErr?' error':''); }, 3800);
+}
+
+/* ---------- tipologie ---------- */
+async function caricaTipologie(){
+  const sel = document.getElementById('tipologia');
+  try{
+    const recs = await proxyGet(TABLE_TIPO, 'fields[]=Name&maxRecords=500');
+    recs.sort((a,b)=> String(a.fields&&a.fields['Name']||'').localeCompare(String(b.fields&&b.fields['Name']||'')));
+    const opts = recs.filter(r=>r.fields&&String(r.fields['Name']||'').trim())
+      .map(r=>`<option value="${r.id}">${esc(r.fields['Name'])}</option>`).join('');
+    sel.innerHTML = '<option value="">— Scegli una tipologia —</option>' + opts;
+  }catch(e){
+    sel.innerHTML = '<option value="">Errore nel caricamento tipologie</option>';
+    toast('Tipologie non caricate: '+e.message, true);
+  }
+}
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ---------- foto ---------- */
+const fileInput = document.getElementById('file');
+fileInput.addEventListener('change', e=>{
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = ev=>{
+    imgDataUrl = ev.target.result;
+    const pv = document.getElementById('preview');
+    pv.src = imgDataUrl; pv.style.display='block';
+    document.getElementById('drop').textContent = '📷 ' + f.name + ' — tocca per cambiare';
+    document.getElementById('btn-ocr').disabled = false;
+  };
+  r.readAsDataURL(f);
+});
+
+/* ---------- OCR ---------- */
+document.getElementById('btn-ocr').addEventListener('click', async ()=>{
+  if(!imgDataUrl){ toast('Prima scegli una foto.', true); return; }
+  const btn = document.getElementById('btn-ocr');
+  const bar = document.getElementById('bar'), fill = document.getElementById('bar-fill');
+  const status = document.getElementById('ocr-status');
+  btn.disabled = true; bar.style.display='block'; fill.style.width='0%';
+  status.textContent = 'Preparazione lettura…';
+  try{
+    const { data } = await Tesseract.recognize(imgDataUrl, 'eng', {
+      logger: m=>{
+        if(m.status==='recognizing text'){ fill.style.width = Math.round(m.progress*100)+'%'; status.textContent='Lettura in corso… '+Math.round(m.progress*100)+'%'; }
+        else { status.textContent = m.status; }
+      }
+    });
+    const serials = estraiSeriali(data.text || '');
+    if(!serials.length){ toast('Nessun seriale riconosciuto: prova una foto più nitida o aggiungi a mano.', true); }
+    else { toast(serials.length + ' seriali letti — controllali.'); }
+    serials.forEach(s=>addRow(s));
+    status.textContent = 'Lettura completata. Controlla e correggi i seriali.';
+  }catch(e){
+    toast('Errore lettura: '+e.message, true); status.textContent='Errore: '+e.message;
+  }finally{
+    btn.disabled=false; setTimeout(()=>{bar.style.display='none';},800);
+  }
+});
+
+// estrae token alfanumerici plausibili come seriali
+function estraiSeriali(text){
+  const out = [], seen = {};
+  text.split(/\n/).forEach(line=>{
+    line.split(/\s+/).forEach(tok=>{
+      const clean = tok.replace(/[^A-Za-z0-9\-\/]/g,'');
+      const alnum = clean.replace(/[^A-Za-z0-9]/g,'');
+      if(alnum.length >= 4 && /[0-9]/.test(alnum)){   // almeno 4 caratteri e almeno una cifra
+        const key = clean.toUpperCase();
+        if(!seen[key]){ seen[key]=1; out.push(clean); }
+      }
+    });
+  });
+  return out;
+}
+
+/* ---------- righe seriali ---------- */
+function addRow(val){
+  const cont = document.getElementById('rows');
+  const empty = document.getElementById('rows-empty');
+  if(empty) empty.remove();
+  const div = document.createElement('div');
+  div.className = 'row';
+  div.innerHTML =
+    '<input type="checkbox" checked>' +
+    '<input type="text" value="'+esc(val)+'" placeholder="seriale…" oninput="markDup()">' +
+    '<button class="del" title="rimuovi">✕</button>';
+  div.querySelector('.del').onclick = ()=>{ div.remove(); aggiornaConta(); markDup(); };
+  div.querySelector('input[type=checkbox]').onchange = aggiornaConta;
+  cont.appendChild(div);
+  aggiornaConta(); markDup();
+}
+function righe(){ return Array.from(document.querySelectorAll('#rows .row')); }
+function setAll(v){ righe().forEach(r=> r.querySelector('input[type=checkbox]').checked = v); aggiornaConta(); }
+function aggiornaConta(){
+  const tot = righe().length;
+  const sel = righe().filter(r=> r.querySelector('input[type=checkbox]').checked).length;
+  document.getElementById('count').textContent = tot + (tot===1?' seriale':' seriali') + (tot? ' · '+sel+' selezionati':'');
+  document.getElementById('save-count').textContent = sel ? (sel+' da salvare') : '';
+}
+// evidenzia seriali duplicati nella lista
+function markDup(){
+  const vals = {};
+  righe().forEach(r=>{ const v=r.querySelector('input[type=text]').value.trim().toUpperCase(); if(v) vals[v]=(vals[v]||0)+1; });
+  righe().forEach(r=>{ const v=r.querySelector('input[type=text]').value.trim().toUpperCase(); r.classList.toggle('dup', v && vals[v]>1); });
+}
+
+/* ---------- salvataggio ---------- */
+document.getElementById('btn-save').addEventListener('click', async ()=>{
+  const tipoId = document.getElementById('tipologia').value;
+  if(!tipoId){ toast('Scegli prima la tipologia (passo 3).', true); return; }
+  const disponibile = document.getElementById('disponibile').checked;
+  const selezionate = righe()
+    .filter(r=> r.querySelector('input[type=checkbox]').checked)
+    .map(r=> r.querySelector('input[type=text]').value.trim())
+    .filter(Boolean);
+  if(!selezionate.length){ toast('Nessun seriale selezionato.', true); return; }
+  if(!confirm('Creo '+selezionate.length+' dispositivi in magazzino con la tipologia scelta?')) return;
+
+  const btn = document.getElementById('btn-save');
+  btn.disabled = true; const testoBtn = btn.innerHTML;
+  let ok=0, ko=0; const errori=[];
+  for(let i=0;i<selezionate.length;i++){
+    const ser = selezionate[i];
+    btn.innerHTML = '⏳ Salvo '+(i+1)+'/'+selezionate.length+'…';
+    try{
+      const fields = {};
+      fields[F_SERIALE]   = { text: ser };   // campo barcode
+      fields[F_TIPOLOGIA] = [ tipoId ];      // link alla tipologia
+      fields[F_DISPONIB]  = disponibile;
+      await proxyPost(TABLE_DISP, fields);
+      ok++;
+    }catch(e){ ko++; errori.push(ser+': '+e.message); }
+  }
+  btn.innerHTML = testoBtn; btn.disabled=false;
+  if(ko===0){ toast('✅ '+ok+' dispositivi salvati in magazzino.'); svuotaSalvati(); }
+  else { toast('Salvati '+ok+', errori '+ko+'. '+(errori[0]||''), true); console.warn(errori); }
+});
+// rimuove dalla lista le righe selezionate dopo un salvataggio riuscito
+function svuotaSalvati(){
+  righe().forEach(r=>{ if(r.querySelector('input[type=checkbox]').checked) r.remove(); });
+  if(!righe().length){ document.getElementById('rows').innerHTML = '<div class="empty" id="rows-empty">Nessun seriale. Leggi una foto o aggiungi a mano.</div>'; }
+  aggiornaConta();
+}
+
+caricaTipologie();
+aggiornaConta();
+</script>
+</body>
+</html>
