@@ -240,7 +240,7 @@ function genera(){
     const udiBase = txt(gf(rec,F.UDI));
     const fabbr   = txt(gf(rec,F.FABBR));   // data fabbricazione (AAAA-MM-GG)
     const lotto   = txt(gf(rec,F.LOTTO));   // numero di lotto
-    const fabbrNome = txt(gf(rec,F.FABBRICANTE)) || 'Equistasi';  // fabbricante (default Equistasi)
+    const fabbrNome = txt(gf(rec,F.FABBRICANTE));  // fabbricante (se vuoto: niente simbolo ne nome)
     const dist      = txt(gf(rec,F.DISTRIBUTORE));  // distributore (facoltativo)
     const scad      = txt(gf(rec,F.SCADENZA));  // data di scadenza
 
@@ -300,7 +300,7 @@ function genera(){
       ${lotto   ? `<div class="et-riga"><span class="sym-box">LOT</span><span class="et-val">${esc(lotto)}</span></div>` : ''}
       ${seriali ? `<div class="et-riga"><span class="sym-box">SN</span><span class="et-val">${esc(seriali)}</span></div>` : ''}
       ${fabbrIt ? `<div class="et-riga"><span class="sym-ico">${icoCal}</span><span class="et-val">${esc(fabbrIt)}</span></div>` : ''}
-      <div class="et-riga"><span class="sym-ico">${icoFab}</span><span class="et-val">${esc(fabbrNome)}</span></div>
+      ${fabbrNome ? `<div class="et-riga"><span class="sym-ico">${icoFab}</span><span class="et-val">${esc(fabbrNome)}</span></div>` : ''}
       ${dist ? `<div class="et-riga"><span class="sym-ico">${icoDist}</span><span class="et-val">${esc(dist)}</span></div>` : ''}
       ${scadIt ? `<div class="et-riga"><span class="sym-ico">${icoClessidra}</span><span class="et-val">${esc(scadIt)}</span></div>` : ''}
       ${abbin   ? `<div class="et-riga"><span class="sym-box">SN</span><span class="et-val">${esc(abbin)}</span></div>` : ''}
