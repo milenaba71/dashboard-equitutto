@@ -789,7 +789,7 @@ function openDrawer(tipo, titolo, colore) {
     <div class="drawer-body">
       <input class="search-bar" placeholder="🔍 Cerca nome, stato, telefono…" oninput="filterDrawer(this.value)">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:10px 12px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)">
-        <span style="font-size:12px;font-weight:700;color:var(--accent)">📅 Data creazione:</span>
+        <span style="font-size:12px;font-weight:700;color:var(--accent)">📅 ${tipo==='proposti'?'Data proposta':'Data creazione'}:</span>
         <input type="date" id="filter-da" style="background:#fff;border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;color:var(--text);outline:none" onchange="applyDateFilter()">
         <span style="font-size:12px;color:var(--muted)">→</span>
         <input type="date" id="filter-a" style="background:#fff;border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;color:var(--text);outline:none" onchange="applyDateFilter()">
@@ -2973,6 +2973,19 @@ function applyDateFilter() {
   const da  = document.getElementById('filter-da')?.value;
   const a   = document.getElementById('filter-a')?.value;
   if (!da && !a) { currentLista = applySort(getListaByTipo(activeKpi)); }
+  else if (activeKpi === 'proposti') {
+    // Proposte: filtra sulla DATA PROPOSTA (tiene i contatti con almeno una proposta nel periodo)
+    currentLista = applySort(getListaByTipo('proposti').filter(r => {
+      return getProposteContatto(r.id).some(p => {
+        const iso = getPropField(p, FLD_IDX_DATA, 'Data proposta');
+        if (!iso) return false;
+        const d = new Date(iso);
+        if (da && d < new Date(da)) return false;
+        if (a  && d > new Date(a+'T23:59:59')) return false;
+        return true;
+      });
+    }));
+  }
   else {
     currentLista = applySort(getListaByTipo(activeKpi).filter(r => {
       const iso = r.fields['DATA DI CREAZIONE DATO'] || r.createdTime || '';
