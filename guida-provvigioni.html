@@ -60,10 +60,12 @@
 <blockquote><p><strong>Nota:</strong> "Fatturato" (Valore Raggiunto) e "Obiettivo" (Valore Obiettivo) sono due campi diversi. Il fatturato e' il venduto reale del mese; l'obiettivo e' il target. Possono essere entrambi da compilare.</p></blockquote>
 
 <h2>Inserire un nuovo agente</h2>
-<p>Quasi tutto e' automatico: basta creare bene il profilo.</p>
+<p>Un nuovo agente = una nuova riga nella tabella <strong>Equipoint &amp; Profili</strong>. Quasi tutto il resto e' automatico.</p>
 <ol>
-<li>Nella tabella <strong>Equipoint &amp; Profili</strong> crea un nuovo record.</li>
-<li>Compila i campi:
+<li>Apri la base <strong>EQUITUTTO</strong> su Airtable e, nella barra delle tabelle in alto, clicca <strong>Equipoint &amp; Profili</strong>.</li>
+<li>Crea la riga: in fondo all'elenco clicca il <strong>+</strong> (oppure <strong>+ Add record</strong> in alto). Compare una nuova riga vuota.</li>
+<li><strong>Espandi la riga</strong>: passa il mouse sulla riga e clicca l'icona di espansione (le due frecce vicino al numero riga). Si apre la scheda con tutti i campi.</li>
+<li>Compila i campi della scheda:
   <ul>
   <li><strong>Name</strong>: nome e cognome dell'agente.</li>
   <li><strong>Codice Equipoint</strong>: il codice identificativo (es. MARCANDALLI STEFANO, in maiuscolo). E' la <strong>chiave</strong> che collega tutto (provvigioni, commerciale, dashboard): dev'essere corretto e univoco.</li>
@@ -72,7 +74,7 @@
   <li><strong>Email Google Calendar</strong>: se serve il calendario appuntamenti.</li>
   </ul>
 </li>
-<li>Salva. L'automazione "Setup automatico nuovo Equipoint" genera da sola: il <strong>token</strong> e il <strong>link della dashboard</strong>, il record <strong>Commerciale</strong>, e le righe <strong>Obiettivi + Provvigioni dei 12 mesi dell'anno corrente</strong> (Obiettivo 2.000 euro di default, Stato "Da pagare").</li>
+<li><strong>Chiudi</strong> la scheda. Appena la riga e' salvata, l'automazione "Setup automatico nuovo Equipoint" parte da sola e crea: <strong>token</strong> e <strong>link dashboard</strong>, record <strong>Commerciale</strong>, e le righe <strong>Obiettivi + Provvigioni dei 12 mesi dell'anno corrente</strong> (Obiettivo 2.000 euro di default, Stato "Da pagare").</li>
 <li>Dopo la creazione: imposta il <strong>Valore Obiettivo</strong> reale dei mesi dove serve e invia all'agente il <strong>link della dashboard</strong> (campo del profilo).</li>
 </ol>
 
