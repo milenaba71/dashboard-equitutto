@@ -1468,7 +1468,8 @@ async function loadConsulenze(utente) {
 
   try {
     const data = await proxyGet('tblUm22CELuEiGOtQ',
-      'fields[]=' + FP.NOME + '&fields[]=' + FP.MESE + '&fields[]=' + FP.ANNO +
+      'returnFieldsByFieldId=true' +
+      '&fields[]=' + FP.NOME + '&fields[]=' + FP.MESE + '&fields[]=' + FP.ANNO +
       '&fields[]=' + FP.CODICE + '&fields[]=' + FP.CHIAVE +
       '&fields[]=' + FP.VALORE + '&fields[]=' + FP.PROVV +
       '&fields[]=' + FP.STATO + '&maxRecords=300'
