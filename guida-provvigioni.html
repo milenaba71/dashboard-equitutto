@@ -59,6 +59,23 @@
 </ol>
 <blockquote><p><strong>Nota:</strong> "Fatturato" (Valore Raggiunto) e "Obiettivo" (Valore Obiettivo) sono due campi diversi. Il fatturato e' il venduto reale del mese; l'obiettivo e' il target. Possono essere entrambi da compilare.</p></blockquote>
 
+<h2>Inserire un nuovo agente</h2>
+<p>Quasi tutto e' automatico: basta creare bene il profilo.</p>
+<ol>
+<li>Nella tabella <strong>Equipoint &amp; Profili</strong> crea un nuovo record.</li>
+<li>Compila i campi:
+  <ul>
+  <li><strong>Name</strong>: nome e cognome dell'agente.</li>
+  <li><strong>Codice Equipoint</strong>: il codice identificativo (es. MARCANDALLI STEFANO, in maiuscolo). E' la <strong>chiave</strong> che collega tutto (provvigioni, commerciale, dashboard): dev'essere corretto e univoco.</li>
+  <li><strong>Tipo</strong>: il ruolo (Distributore, Rivenditore, Consulente, Product Specialist...).</li>
+  <li><strong>Listino percentuali</strong>: collega il listino con le <strong>% per tipo prodotto</strong>. Se manca, le provvigioni dell'agente restano a <strong>0</strong>.</li>
+  <li><strong>Email Google Calendar</strong>: se serve il calendario appuntamenti.</li>
+  </ul>
+</li>
+<li>Salva. L'automazione "Setup automatico nuovo Equipoint" genera da sola: il <strong>token</strong> e il <strong>link della dashboard</strong>, il record <strong>Commerciale</strong>, e le righe <strong>Obiettivi + Provvigioni dei 12 mesi dell'anno corrente</strong> (Obiettivo 2.000 euro di default, Stato "Da pagare").</li>
+<li>Dopo la creazione: imposta il <strong>Valore Obiettivo</strong> reale dei mesi dove serve e invia all'agente il <strong>link della dashboard</strong> (campo del profilo).</li>
+</ol>
+
 <h2>Inserire una proposta che genera provvigione</h2>
 <p>Si lavora nella tabella <strong>Proposte Prodotti</strong> (una riga per ogni prodotto proposto/venduto). Per ogni riga:</p>
 <ol>
