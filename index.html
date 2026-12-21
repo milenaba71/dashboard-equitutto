@@ -351,6 +351,8 @@ const TABLE_OCCUPATO = 'tblK9ttUFVfz8E2qB';
 const TABLE_EQUIPOINT = 'tblmSrijxqNZ8Wd9n';
 const FLD_GCAL_EMAIL  = 'fldijUcsJXvU3S0JF';
 const GCAL_HOOK    = 'https://hook.eu2.make.com/iqjks2gqsxfucqbsl8waxb27b6dcq96n';
+// Invito Google Calendar all'agente del contatto quando si salva una visita/attività (scenario Make 10386870)
+const GCAL_INVITO_HOOK = 'https://hook.eu2.make.com/dwapckbf7jnw69x1fisoebpxicsfbdb9';
 const GCAL_ACCOUNT = 'info@equistasi.com';
 // Da attivare quando lo scenario Make che legge Google Calendar e' pronto
 const GCAL_ATTIVO = true;
@@ -2766,7 +2768,7 @@ function openGcal() {
           style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted)">✕</button>
       </div>
       ${u.gcalEmail && gcalStato === 'errore' ? `<div style="background:rgba(231,76,60,.08);border:1px solid var(--red);border-radius:8px;padding:10px;font-size:13px;margin-bottom:12px">
-        ⚠️ Il calendario <b>${esc(u.gcalEmail)}</b> è salvato ma <b>non è ancora condiviso</b> con ${GCAL_ACCOUNT}: Google risponde "calendario non trovato". Rifai i passi qui sotto (punto 4) e poi premi di nuovo <b>Salva e collega</b>.</div>` : ''}
+        ⚠️ Il calendario <b>${esc(u.gcalEmail)}</b> è salvato ma <b>non è ancora condiviso</b> con ${GCAL_ACCOUNT}: Google risponde "calendario non trovato". Controlla la sezione <b>❓ Non funziona?</b> qui sotto, poi premi di nuovo <b>Salva e collega</b>.</div>` : ''}
       ${u.gcalEmail && gcalStato === 'ok' ? `<div style="background:rgba(39,174,96,.08);border:1px solid #27ae60;border-radius:8px;padding:10px;font-size:13px;margin-bottom:12px">✅ Calendario <b>${esc(u.gcalEmail)}</b> collegato e leggibile.</div>` : ''}
       <ol class="gcal-steps">
         <li><b>Dal telefono la condivisione non si può fare con l'app Google Calendar</b>: usa il computer, oppure apri il link qui sotto nel browser del telefono (Chrome/Safari) e scegli <b>Versione desktop</b> / <b>Sito desktop</b> dal menu del browser.</li>
@@ -2777,7 +2779,24 @@ function openGcal() {
           scegli <b>Vedere solo disponibilità (nascondere dettagli)</b> e premi <b>Invia</b>.</li>
         <li>Qui sotto scrivi l'indirizzo Gmail <b>dello stesso account</b> e salva: il gestionale controlla subito se il calendario si legge.</li>
       </ol>
-      <div style="font-size:12px;color:var(--muted);margin:-6px 0 12px">Non trovi "Condividi con persone e gruppi specifici" o non puoi scegliere un indirizzo esterno? Il calendario è di un account aziendale che blocca la condivisione: chiedi all'amministratore di permetterla, oppure usa un calendario Gmail personale.</div>
+      <details ${u.gcalEmail && gcalStato === 'errore' ? 'open' : ''} style="margin:-4px 0 14px;font-size:13px;line-height:1.55;border:1px solid var(--border);border-radius:8px;padding:8px 10px">
+        <summary style="cursor:pointer;font-weight:700;color:var(--accent)">❓ Non funziona? Leggi qui</summary>
+        <div style="margin-top:8px">
+          <p style="margin:0 0 8px"><b>Hai un indirizzo @equistasi.com?</b> Non serve condividere nulla: scrivi la tua email qui sotto e salva. È normale che non arrivi nessun avviso di condivisione.</p>
+          <p style="margin:0 0 8px"><b>Controlla l'email che scrivi:</b> deve essere identica all'account del calendario, lettera per lettera (un errore di battitura basta a non farlo funzionare).</p>
+          <p style="margin:0 0 4px"><b>Il gestionale dice "non è ancora condiviso"?</b> Apri Google Calendar dal computer con lo stesso account → ⚙️ Impostazioni → il tuo calendario → <b>Condividi con persone e gruppi specifici</b>:</p>
+          <ul style="margin:0 0 8px;padding-left:18px">
+            <li><b>${GCAL_ACCOUNT} non c'è</b> → aggiungilo con "Vedere solo disponibilità" e premi Invia.</li>
+            <li><b>${GCAL_ACCOUNT} c'è già</b>, ma il gestionale non legge il calendario → il tuo account è <b>aziendale</b> (es. @nomeazienda.com) e l'amministratore blocca la condivisione fuori dall'azienda.</li>
+            <li><b>Non riesci ad aggiungere un indirizzo esterno</b> (opzione grigia o errore) → stesso caso: blocco dell'amministratore.</li>
+          </ul>
+          <p style="margin:0 0 4px"><b>Account aziendale bloccato: cosa fare</b></p>
+          <ul style="margin:0;padding-left:18px">
+            <li>L'amministratore del tuo dominio apre la <a href="https://admin.google.com" target="_blank" rel="noopener">Console di amministrazione Google</a> → App → Google Workspace → Calendar → <b>Impostazioni di condivisione</b> → "Opzioni di condivisione esterna per i calendari principali" e sceglie almeno <b>Solo informazioni sulla disponibilità</b>. Dopo qualche minuto rifai il collegamento.</li>
+            <li>Oppure usa un calendario <b>Gmail personale</b> o <b>@equistasi.com</b>.</li>
+          </ul>
+        </div>
+      </details>
       <div class="form-group">
         <label>La tua email Google</label>
         <input id="gcal-email" type="email" placeholder="nome@gmail.com" value="${esc(u.gcalEmail || '')}">
@@ -3067,10 +3086,15 @@ function openAddActivity(isoDate) {
             <option value="Datavisita">🏠 Visita</option>
           </select>
         </div>
-        <div class="form-group form-full">
+        <div class="form-group">
           <label>Data</label>
           <input id="aa-data" type="date" value="${isoDate||''}">
         </div>
+        <div class="form-group">
+          <label>Ora</label>
+          <input id="aa-ora" type="time" step="300">
+        </div>
+        <div class="form-full" style="font-size:12px;color:var(--muted);margin-top:-4px">📅 L'agente del contatto riceve l'invito nel suo Google Calendar (se l'ha collegato).</div>
         <div class="form-group form-full">
           <label>Note</label>
           <textarea id="aa-note" rows="3" placeholder="Descrivi l'attività…"></textarea>
@@ -3110,6 +3134,7 @@ async function saveActivity() {
   const recId = document.getElementById('aa-recId').value;
   const tipo  = document.getElementById('aa-tipo').value;
   const data  = document.getElementById('aa-data').value;
+  const ora   = (document.getElementById('aa-ora')||{}).value || '';
   const note  = document.getElementById('aa-note').value.trim();
   const errEl = document.getElementById('aa-error');
   const btn   = document.getElementById('aa-btn');
@@ -3120,15 +3145,22 @@ async function saveActivity() {
   btn.disabled = true; btn.textContent = '⏳ Salvo…';
   errEl.style.display = 'none';
 
-  const fields = { [tipo]: data };
+  // La visita ha data e ora (campo data+ora): l'ora scelta e' quella italiana del browser
+  let valore = data;
+  if (tipo === 'Datavisita' && ora) {
+    const dt = new Date(data + 'T' + ora);
+    if (!isNaN(dt)) valore = dt.toISOString();
+  }
+  const fields = { [tipo]: valore };
   if (note) fields['Notes'] = note;
 
   try {
     await proxyPatch(TABLE_RUBRICA, recId, fields);
     const rec = allMiei.find(r=>r.id===recId);
-    if (rec) { rec.fields[tipo] = data; if(note) rec.fields['Notes'] = note; }
+    if (rec) { rec.fields[tipo] = valore; if(note) rec.fields['Notes'] = note; }
     document.getElementById('add-activity-modal').remove();
     showToast('✅ Attività salvata!');
+    inviaInvitoGoogle(recId, tipo, data, ora, note);
     // Ricarica calendario
     refreshCalendar();
   } catch(e) {
@@ -3136,6 +3168,16 @@ async function saveActivity() {
     errEl.style.display = 'block';
     btn.disabled = false; btn.textContent = '💾 Salva attività';
   }
+}
+
+// Manda l'invito Google Calendar all'agente del contatto (non blocca il salvataggio se non riesce)
+async function inviaInvitoGoogle(recId, tipo, data, ora, note) {
+  try {
+    const qs = new URLSearchParams({ token: getToken() || '', recId, tipo, data, ora: ora || '', note: String(note || '').slice(0, 500) });
+    const res = await fetch(GCAL_INVITO_HOOK + '?' + qs.toString());
+    const out = await res.json().catch(function(){ return null; });
+    if (out && out.ok) showToast('📅 Invito Google Calendar inviato a ' + out.invitato);
+  } catch (e) { /* l'attivita' e' gia' salvata: l'invito e' un extra */ }
 }
 
 // ── Modifica contatto ───────────────────────────────────────────
