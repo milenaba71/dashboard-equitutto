@@ -2765,13 +2765,19 @@ function openGcal() {
         <button onclick="document.getElementById('gcal-modal').remove()"
           style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted)">✕</button>
       </div>
+      ${u.gcalEmail && gcalStato === 'errore' ? `<div style="background:rgba(231,76,60,.08);border:1px solid var(--red);border-radius:8px;padding:10px;font-size:13px;margin-bottom:12px">
+        ⚠️ Il calendario <b>${esc(u.gcalEmail)}</b> è salvato ma <b>non è ancora condiviso</b> con ${GCAL_ACCOUNT}: Google risponde "calendario non trovato". Rifai i passi qui sotto (punto 4) e poi premi di nuovo <b>Salva e collega</b>.</div>` : ''}
+      ${u.gcalEmail && gcalStato === 'ok' ? `<div style="background:rgba(39,174,96,.08);border:1px solid #27ae60;border-radius:8px;padding:10px;font-size:13px;margin-bottom:12px">✅ Calendario <b>${esc(u.gcalEmail)}</b> collegato e leggibile.</div>` : ''}
       <ol class="gcal-steps">
-        <li>Apri <a href="https://calendar.google.com/calendar/u/0/r/settings" target="_blank" rel="noopener">Google Calendar → Impostazioni</a> dal computer.</li>
-        <li>A sinistra, sotto <b>Impostazioni dei miei calendari</b>, clicca il tuo calendario.</li>
-        <li>In <b>Condividi con persone e gruppi specifici</b> clicca <b>Aggiungi persone e gruppi</b>.</li>
-        <li>Scrivi <b>${GCAL_ACCOUNT}</b> e scegli il permesso <b>Vedere solo disponibilità (nascondere dettagli)</b>, poi <b>Invia</b>.</li>
-        <li>Qui sotto scrivi l'indirizzo Gmail del calendario che hai condiviso e salva.</li>
+        <li><b>Dal telefono la condivisione non si può fare con l'app Google Calendar</b>: usa il computer, oppure apri il link qui sotto nel browser del telefono (Chrome/Safari) e scegli <b>Versione desktop</b> / <b>Sito desktop</b> dal menu del browser.</li>
+        <li>Apri <a href="https://calendar.google.com/calendar/u/0/r/settings" target="_blank" rel="noopener">Google Calendar → Impostazioni</a> ed entra con l'account Google del tuo calendario.</li>
+        <li>A sinistra, sotto <b>Impostazioni dei miei calendari</b>, clicca il tuo calendario (di solito ha il tuo nome).</li>
+        <li>In <b>Condividi con persone e gruppi specifici</b> clicca <b>Aggiungi persone e gruppi</b>, scrivi <b>${GCAL_ACCOUNT}</b>
+          <button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('${GCAL_ACCOUNT}').then(()=>showToast('📋 Copiato'))" style="border:1px solid var(--border);background:none;border-radius:6px;padding:1px 6px;font-size:11px;cursor:pointer">copia</button>,
+          scegli <b>Vedere solo disponibilità (nascondere dettagli)</b> e premi <b>Invia</b>.</li>
+        <li>Qui sotto scrivi l'indirizzo Gmail <b>dello stesso account</b> e salva: il gestionale controlla subito se il calendario si legge.</li>
       </ol>
+      <div style="font-size:12px;color:var(--muted);margin:-6px 0 12px">Non trovi "Condividi con persone e gruppi specifici" o non puoi scegliere un indirizzo esterno? Il calendario è di un account aziendale che blocca la condivisione: chiedi all'amministratore di permetterla, oppure usa un calendario Gmail personale.</div>
       <div class="form-group">
         <label>La tua email Google</label>
         <input id="gcal-email" type="email" placeholder="nome@gmail.com" value="${esc(u.gcalEmail || '')}">
@@ -2798,11 +2804,16 @@ async function saveGcal(scollega) {
     await proxyPatch(TABLE_EQUIPOINT, u.recId, { 'Email Google Calendar': email || null });
     u.gcalEmail = email;
     gcalBusy = {}; gcalStato = '';
-    document.getElementById('gcal-modal').remove();
-    refreshCalendar();
-    if (email) { showToast('✅ Calendario Google collegato'); await loadGcal(true);
-      if (gcalStato === 'errore') showToast('⚠️ Calendario non leggibile: controlla la condivisione con ' + GCAL_ACCOUNT, true);
-    } else showToast('Calendario Google scollegato');
+    if (!email) { document.getElementById('gcal-modal').remove(); refreshCalendar(); showToast('Calendario Google scollegato'); return; }
+    btn.textContent = '⏳ Controllo il calendario…';
+    await loadGcal(true);
+    if (gcalStato === 'errore') {
+      // Resta aperto e spiega cosa manca, invece di un avviso che sparisce
+      openGcal();
+      return;
+    }
+    document.getElementById('gcal-modal')?.remove();
+    showToast('✅ Calendario Google collegato');
   } catch (e) {
     errore('❌ Errore: ' + e.message);
     btn.disabled = false; btn.textContent = '💾 Salva e collega';
