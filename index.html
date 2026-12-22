@@ -960,6 +960,8 @@ function getListaByTipo(tipo) {
     case 'noncontattato': return allMiei.filter(r=>{ const s=(r.fields['Status']||'').toUpperCase(); return s.includes('NON INTER')||s.includes('NON VUOLE ESSERE RICONTATTATO')||s.includes('NO RECAPITO')||s.includes('NUMERO ERRATO'); });
     case 'statono':      return allMiei.filter(r=>{ const s=(r.fields['Status']||'').trim().toUpperCase(); return s==='NO'; });
     case 'opc':          return allMiei.filter(r=>{ const s=(r.fields['Status']||'').trim().toUpperCase(); return s.includes('OPERATORE DEVE RICONTATTARE'); });
+    // Contatti dall'estero (prefisso straniero, campo formula "Contatto straniero"): li segue Stefano Marcandalli
+    case 'estero':       return allMiei.filter(r=>String(r.fields['Contatto straniero']||'').trim()!=='');
     default: return [];
   }
 }
@@ -1251,6 +1253,10 @@ function openContactDetail(recId) {
       ${rec.fields['Datavisita'] ? `<div style="background:rgba(0,114,188,.1);border-radius:8px;padding:12px;grid-column:1/-1">
         <div style="font-size:10px;font-weight:700;color:#0072bc;text-transform:uppercase;margin-bottom:4px">📅 Appuntamento${String(note).includes('📞 Telefonata AI') ? ' · 🤖 fissato da Rodolfo' : ''}</div>
         <div style="font-size:13px;font-weight:700">${esc(new Date(rec.fields['Datavisita']).toLocaleString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}))}</div>
+      </div>` : ''}
+      ${rec.fields['Contatto straniero'] ? `<div style="background:rgba(22,160,133,.1);border-radius:8px;padding:12px;grid-column:1/-1">
+        <div style="font-size:10px;font-weight:700;color:#16a085;text-transform:uppercase;margin-bottom:4px">🌍 Estero</div>
+        <div style="font-size:13px;font-weight:700">${esc(rec.fields['Contatto straniero'])}</div>
       </div>` : ''}
       ${(regione || provincia) ? `<div style="background:var(--surface2);border-radius:8px;padding:12px;grid-column:1/-1">
         <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Regione / Provincia</div>
@@ -1663,7 +1669,7 @@ async function loadData(utente) {
         '&fields[]=recapito+telefonico&fields[]=Notes' +
         '&fields[]=Codice+Equipoint&fields[]=DATA+DI+CREAZIONE+DATO&fields[]=Datavisita' +
         '&fields[]=data+ultima+telefonata&fields[]=CONVERSIONE+IN+VENDITA&fields[]=Data+noleggio' +
-        '&fields[]=E-Mail&fields[]=Regione&fields[]=Provincia&fields[]=Ultima+modifica&fields[]=Tentativi+Rodolfo&fields[]=ORIGINE&maxRecords=10000'),
+        '&fields[]=E-Mail&fields[]=Regione&fields[]=Provincia&fields[]=Ultima+modifica&fields[]=Tentativi+Rodolfo&fields[]=ORIGINE&fields[]=Contatto+straniero&maxRecords=10000'),
       proxyGet('tblTAA7KFUVtcPnZt',
         'fields[]=MESE&fields[]=Valore+Raggiunto&fields[]=Valore+Obiettivo' +
         '&fields[]=Name+(from+Commerciale)&fields[]=Tipo+Obiettivo&maxRecords=500'),
@@ -1779,7 +1785,8 @@ async function loadData(utente) {
         'scadenze': noleggiScad.length,
         'harbur': getListaByTipo('harbur').length,
         'statono': getListaByTipo('statono').length,
-        'opc': getListaByTipo('opc').length
+        'opc': getListaByTipo('opc').length,
+        'estero': getListaByTipo('estero').length
       };
       Object.entries(tabCounts).forEach(([k,v]) => {
         const el = document.getElementById('tc-'+k);
@@ -1927,6 +1934,9 @@ async function loadData(utente) {
         </button>
         <button class="nav-tab" onclick="openDrawer('opc','OPC – Operatore deve ricontattare','#e67e22')" id="navtab-opc" title="Operatore deve ricontattare: Rodolfo ha finito i tentativi, ora chiami tu">
           📞 OPC <span class="tab-count" id="tc-opc">0</span>
+        </button>
+        <button class="nav-tab" onclick="openDrawer('estero','Estero – contatti stranieri (Stefano Marcandalli)','#16a085')" id="navtab-estero" title="Contatti con numero straniero: li segue Stefano Marcandalli, Rodolfo parla nella loro lingua">
+          🌍 Estero <span class="tab-count" id="tc-estero">0</span>
         </button>
       </div>
       <!-- LAYOUT SIDEBAR + DRAWER -->
